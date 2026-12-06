@@ -35,8 +35,11 @@ h2{font:22px "IM Fell English SC",serif;margin:0 0 8px;text-align:center;border-
 .btn.sm{min-height:36px;padding:0 10px;font-size:15px}
 .btn.del{border-color:var(--red);color:var(--red)}
 .abil{grid-area:abil;display:flex;flex-direction:column;gap:8px}
-.ab{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:start}
-.score{border:2px solid var(--line);border-radius:12px 12px 22px 22px;text-align:center;padding:4px 0 6px}
+.abil{gap:10px}
+.ab{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--paper)}
+.ab .sk{border-left:1.5px solid var(--line);padding-left:10px}
+.ab .sk li:first-child{border-bottom:1px dotted var(--soft);margin-bottom:2px;padding-bottom:2px}
+.score{text-align:center;padding:2px 0}
 .score .m{font:700 28px/1 "Alegreya Sans";display:block}
 .score .s{font-size:14px;color:var(--soft)}
 .score .n{font:12px "IM Fell English SC";display:block}
@@ -61,10 +64,11 @@ h2{font:22px "IM Fell English SC",serif;margin:0 0 8px;text-align:center;border-
 .def{font-size:13px;color:var(--soft);margin-top:4px}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pad button{min-height:48px;border:2px solid var(--line);border-radius:10px;font-weight:800;font-size:18px}
-.pad .amt{grid-column:1/-1;font:800 30px/1 "Alegreya Sans";text-align:center;border:2px dashed var(--line);border-radius:10px;padding:8px}
+.pad .amt{grid-column:1/-1;font:800 32px/1 "Alegreya Sans";text-align:center;border:2px solid var(--line);border-radius:10px;padding:8px;min-height:60px}
+.pad .amt::placeholder{font-size:20px;font-weight:500;color:var(--soft)}
 .pad .dmg{background:var(--red);border-color:var(--red);color:#fff;grid-column:span 2}
 .pad .heal{background:var(--fill);color:var(--on);grid-column:span 2}
-.pad .tmp{grid-column:span 3;border-color:var(--blue);color:var(--blue)}
+.pad .tmp{grid-column:span 4;border-color:var(--blue);color:var(--blue)}
 .track{grid-column:span 2;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center}
 .pips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
 .pip{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800}
@@ -114,6 +118,7 @@ input[type=checkbox]{width:24px;height:24px;min-height:0}
 .card .hd{display:flex;gap:8px;align-items:end}
 .card .hd>label{flex:1}
 .chk{display:flex!important;grid-template-columns:none;align-items:center;gap:8px;font:16px "Alegreya Sans"!important;color:var(--ink)!important}
+.ord{display:inline-flex;gap:6px}.ord .btn{min-width:44px;font-size:18px}
 .help{font-size:14px;color:var(--soft);margin:0 0 10px}
 .sktab{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px}
 .sktab label{grid-template-columns:1fr 120px;align-items:center;font:16px "Alegreya Sans";color:var(--ink)}
@@ -155,10 +160,9 @@ input[type=checkbox]{width:24px;height:24px;min-height:0}
   <div class="hp">
    <div class="hpnum"><span class="lbl">Hit Points</span><span class="cur" id="hpcur"></span><div class="temp" id="tmp"></div><div class="bar"><i id="hpbar"></i><i id="tmpbar"></i></div><div class="def" id="def"></div></div>
    <div class="pad">
-    <div class="amt" id="amt" aria-live="polite">0</div>
-    <button data-a="-5">−5</button><button data-a="-1">−1</button><button data-a="1">+1</button><button data-a="5">+5</button>
+    <input class="amt" id="amt" type="number" inputmode="numeric" min="0" placeholder="Amount" aria-label="Amount">
     <button class="dmg" id="dmg">Damage</button><button class="heal" id="heal">Heal</button>
-    <button class="tmp" id="settmp">Set Temp HP</button><button id="clr" aria-label="Clear amount">C</button>
+    <button class="tmp" id="settmp">Set Temp HP</button>
    </div>
   </div>
   <div class="track"><span class="lbl">Hit Dice</span><div id="hd"></div></div>
@@ -254,7 +258,7 @@ function D(c){
 }
 
 // main sheet
-let amt=0,ptab="Actions";
+let ptab="Actions";
 function pips(el,max,val,cls,set){el.innerHTML=Array.from({length:max},(_,i)=>`<button class="pip ${cls||""} ${i<val?"on":""}" data-i="${i}" aria-label="${i+1} of ${max}">${cls&&cls.includes("sq")?i+1:""}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;set(i+1==val?i:i+1);save();draw()}}
 function draw(){
  const c=C(),d=D(c),s=c.state;
@@ -269,7 +273,6 @@ function draw(){
  $("tmp").textContent=s.temp?`+${s.temp} temporary`:"";
  const tot=Math.max(d.hpMax,s.hp+s.temp)||1;$("hpbar").style.width=s.hp/tot*100+"%";$("tmpbar").style.width=s.temp/tot*100+"%";
  $("def").textContent=c.defenses||"";
- $("amt").textContent=amt;
  const dice={};c.classes.forEach(k=>{dice[k.hd]=(dice[k.hd]||0)+(+k.level||0)});
  $("hd").innerHTML=Object.keys(dice).map(h=>`<div class="lbl">d${h}</div><div class="pips" data-h="${h}"></div>`).join("");
  $("hd").querySelectorAll("[data-h]").forEach(el=>{const h=el.dataset.h,max=dice[h];pips(el,max,max-(s.hdUsed[h]||0),"",v=>s.hdUsed[h]=max-v)});
@@ -283,11 +286,10 @@ function draw(){
 $("res").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C(),d=D(c),id=b.closest(".ritem").dataset.id,x=c.resources.find(r=>r.id==id),max=d.ev(x.max);let left=max-(c.state.used[id]||0);
  if(b.dataset.d)left=Math.min(max,Math.max(0,left+ +b.dataset.d));else{const j=+b.dataset.j;left=j+1==left?j:j+1}
  c.state.used[id]=max-left;save();draw()};
-document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{amt=Math.max(0,amt+ +b.dataset.a);$("amt").textContent=amt});
-$("clr").onclick=()=>{amt=0;$("amt").textContent=0};
-$("dmg").onclick=()=>{const s=C().state;let d=amt;const t=Math.min(s.temp,d);s.temp-=t;d-=t;s.hp=Math.max(0,s.hp-d);amt=0;save();draw()};
-$("heal").onclick=()=>{const c=C(),s=c.state;if(!amt)return;if(s.hp==0){s.dss=s.dsf=0}s.hp=Math.min(D(c).hpMax,s.hp+amt);amt=0;save();draw()};
-$("settmp").onclick=()=>{const s=C().state;s.temp=Math.max(s.temp,amt);amt=0;save();draw()};
+const takeAmt=()=>{const v=Math.max(0,Math.floor(+$("amt").value||0));$("amt").value="";$("amt").blur();return v};
+$("dmg").onclick=()=>{const s=C().state;let d=takeAmt();if(!d)return;const t=Math.min(s.temp,d);s.temp-=t;d-=t;s.hp=Math.max(0,s.hp-d);save();draw()};
+$("heal").onclick=()=>{const c=C(),s=c.state,amt=takeAmt();if(!amt)return;if(s.hp==0){s.dss=s.dsf=0}s.hp=Math.min(D(c).hpMax,s.hp+amt);save();draw()};
+$("settmp").onclick=()=>{const s=C().state;s.temp=Math.max(s.temp,takeAmt());save();draw()};
 $("insp").onclick=()=>{const s=C().state;s.insp=!s.insp;save();draw()};
 const resetR=t=>{const c=C();c.resources.forEach(x=>{if(t.includes(x.reset))delete c.state.used[x.id]})};
 $("sr").onclick=()=>{resetR(["short"]);save();draw();toast("Short Rest: short-rest resources restored. Tap Hit Dice to spend them.")};
@@ -326,13 +328,13 @@ function getP(o,p){return p.split(".").reduce((a,k)=>a?.[k],o)}
 function setP(o,p,v){const k=p.split(".");const last=k.pop();const t=k.reduce((a,x)=>a[x]??=( /^\d+$/.test(x)?[]:{}),o);t[last]=v}
 const inp=(c,p,l,type="text",extra="")=>{const v=getP(c,p);return type=="checkbox"?`<label class="chk"><input type="checkbox" data-p="${p}" ${v?"checked":""}> ${l}</label>`:`<label>${l}<input type="${type}" data-p="${p}" ${type=="number"?'inputmode="numeric"':""} value="${esc(v)}" ${extra}></label>`};
 const sel=(c,p,l,opts)=>{const v=getP(c,p);return`<label>${l}<select data-p="${p}">${Object.entries(opts).map(([k,t])=>`<option value="${k}" ${String(v)==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`};
-const del=p=>`<button class="btn sm del" data-del="${p}">Remove</button>`;
+const del=p=>`<span class="ord"><button class="btn sm" data-mv="${p}" data-dir="-1" aria-label="Move up">↑</button><button class="btn sm" data-mv="${p}" data-dir="1" aria-label="Move down">↓</button></span> <button class="btn sm del" data-del="${p}">Remove</button>`;
 const abOpts={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
 const bonusEd=(c,p)=>`<div class="lbl">Bonuses (apply while equipped / always for features)</div>${(getP(c,p)||[]).map((b,j)=>`<div class="row">${sel(c,`${p}.${j}.t`,"Applies to",BT)}${inp(c,`${p}.${j}.v`,"Amount","number")}<div style="align-self:end">${del(`${p}.${j}`)}</div></div>`).join("")}<div><button class="btn sm" data-add="${p}">Add bonus</button></div>`;
 let etab="Basics";
 const E={
  Basics:c=>`<div class="card"><div class="row">${inp(c,"name","Character name")}${inp(c,"species","Species")}${inp(c,"background","Background")}</div></div>
-  <div class="lbl">Classes</div>${c.classes.map((k,i)=>`<div class="card"><div class="row">${inp(c,`classes.${i}.name`,"Class")}${inp(c,`classes.${i}.subclass`,"Subclass")}${inp(c,`classes.${i}.level`,"Level","number")}${sel(c,`classes.${i}.hd`,"Hit die",{6:"d6",8:"d8",10:"d10",12:"d12"})}</div>${c.classes.length>1?del(`classes.${i}`):""}</div>`).join("")}<p><button class="btn sm" data-add="classes">Add class</button></p>`,
+  <div class="lbl">Classes</div>${c.classes.map((k,i)=>`<div class="card"><div class="row">${inp(c,`classes.${i}.name`,"Class")}${inp(c,`classes.${i}.subclass`,"Subclass")}${inp(c,`classes.${i}.level`,"Level","number")}${sel(c,`classes.${i}.hd`,"Hit die",{6:"d6",8:"d8",10:"d10",12:"d12"})}</div><div>${c.classes.length>1?del(`classes.${i}`):""}</div></div>`).join("")}<p><button class="btn sm" data-add="classes">Add class</button></p>`,
  Abilities:c=>`<p class="help">Enter final ability scores. Equipment and feature bonuses are added on top.</p><div class="card"><div class="row">${AB.map(a=>inp(c,`abilities.${a}`,ABN[a],"number")).join("")}</div></div>
   <div class="lbl">Saving throw proficiencies</div><div class="card"><div class="row">${AB.map(a=>inp(c,`saves.${a}`,ABN[a],"checkbox")).join("")}</div></div>
   <div class="lbl">Skills</div><div class="card sktab">${SK.map(([n])=>sel(c,`skills.${n}`,n,{0:"—",1:"Proficient",2:"Expertise"})).join("")}</div>`,
@@ -355,6 +357,7 @@ const onField=e=>{const t=e.target,p=t.dataset.p;if(!p)return;const c=C();let v=
 $("ebody").addEventListener("input",onField);$("ebody").addEventListener("change",onField);
 $("ebody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C();
  if(b.dataset.add){const p=b.dataset.add,arr=getP(c,p)??(setP(c,p,[]),getP(c,p));const key=p.split(".").pop();arr.push(key=="bonuses"?{t:"ac",v:1}:ADD[key]());save();edraw();return}
+ if(b.dataset.mv){const k=b.dataset.mv.split(".");const i=+k.pop(),arr=getP(c,k.join(".")),j=i+ +b.dataset.dir;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];save();edraw();const card=$("ebody").querySelector(`[data-mv="${k.join(".")}.${j}"]`);card?.closest(".card,.row")?.scrollIntoView({block:"center"});return}
  if(b.dataset.del){const k=b.dataset.del.split(".");const i=+k.pop();getP(c,k.join(".")).splice(i,1);save();edraw();return}
  if(b.dataset.open){DB.cur=b.dataset.open;save();draw();edraw();return}
  if(b.dataset.rm){if(DB.chars.length<2){toast("Keep at least one character.");return}if(b.textContent!="Tap again to delete"){b.textContent="Tap again to delete";return}DB.chars=DB.chars.filter(x=>x.id!=b.dataset.rm);if(!DB.chars.some(x=>x.id==DB.cur))DB.cur=DB.chars[0].id;save();draw();edraw();return}
