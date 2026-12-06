@@ -190,7 +190,7 @@ const AB=["str","dex","con","int","wis","cha"],ABN={str:"Strength",dex:"Dexterit
 const SK=[["Athletics","str"],["Acrobatics","dex"],["Sleight of Hand","dex"],["Stealth","dex"],["Arcana","int"],["History","int"],["Investigation","int"],["Nature","int"],["Religion","int"],["Animal Handling","wis"],["Insight","wis"],["Medicine","wis"],["Perception","wis"],["Survival","wis"],["Deception","cha"],["Intimidation","cha"],["Performance","cha"],["Persuasion","cha"]];
 const RESET={short:"Short Rest",long:"Long Rest",dawn:"Dawn",none:"Manual"};
 const CATS={action:"Action",bonus:"Bonus Action",reaction:"Reaction",feature:"Feature / Trait",other:"Other"};
-const BT={ac:"AC",init:"Initiative",speed:"Speed",hp:"Max HP",save:"All saves",attack:"Attack rolls",damage:"Damage",spell:"Spell DC and attack",str:"STR score",dex:"DEX score",con:"CON score",int:"INT score",wis:"WIS score",cha:"CHA score"};
+const BT={skill:"Skill bonus",ac:"AC",init:"Initiative",speed:"Speed",hp:"Max HP",save:"All saves",attack:"Attack rolls",damage:"Damage",spell:"Spell DC and attack",str:"STR score",dex:"DEX score",con:"CON score",int:"INT score",wis:"WIS score",cha:"CHA score"};
 const EXH=["","−2 to d20 tests","−4 to d20 tests","−6 to d20 tests","−8 to d20 tests","−10 to d20 tests","Death"];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -243,11 +243,11 @@ const C=()=>DB.chars.find(c=>c.id==DB.cur)||DB.chars[0];
 // derived numbers
 function D(c){
  const lvl=c.classes.reduce((a,k)=>a+(+k.level||0),0)||1,pb=Math.ceil(lvl/4)+1;
- const bon={};const add=(b)=>{for(const x of b||[]){bon[x.t]=(bon[x.t]||0)+(+x.v||0)}};
+ const bon={};const add=(b)=>{for(const x of b||[]){const k=x.t=="skill"?"skill:"+(x.s||"all"):x.t;bon[k]=(bon[k]||0)+(+x.v||0)}};
  const active=c.items.filter(i=>i.equipped&&(!i.attune||i.attuned));
  active.forEach(i=>add(i.bonuses));c.features.forEach(f=>add(f.bonuses));
  const sc={},m={};for(const a of AB){sc[a]=(+c.abilities[a]||0)+(bon[a]||0);m[a]=Math.floor((sc[a]-10)/2)}
- const sk={};for(const[n,a]of SK)sk[n]=m[a]+(+c.skills[n]||0)*pb;
+ const sk={};for(const[n,a]of SK)sk[n]=m[a]+(+c.skills[n]||0)*pb+(bon["skill:all"]||0)+(bon["skill:"+n]||0);
  const sv={};for(const a of AB)sv[a]=m[a]+(c.saves[a]?pb:0)+(bon.save||0);
  const armor=active.find(i=>i.armor&&+i.armorBase);
  let ac;if(armor){const cap=armor.dexMax===""||armor.dexMax==null?99:+armor.dexMax;ac=+armor.armorBase+Math.min(m.dex,cap)}else ac=(+c.acBase||10)+m.dex+(c.acExtra?m[c.acExtra]:0);
@@ -309,7 +309,7 @@ function tabs(){
   Bonus:feat("bonus")||`<div class="empty">None yet.</div>`,
   Reactions:`<div class="act"><b>Opportunity Attack</b></div>`+feat("reaction"),
   Features:(feat("feature")||`<div class="empty">None yet.</div>`)+(feat("other")?`<h4>Proficiencies and other</h4>${feat("other")}`:""),
-  Inventory:`<div class="act"><b>Attuned ${att} / 3</b></div>${c.items.map((i,n)=>`<div class="inv"><div><b>${esc(i.name)}</b>${+i.qty>1?" ×"+esc(i.qty):""}${(i.bonuses||[]).length?` <span class="s">${i.bonuses.map(b=>esc(sg(+b.v||0)+" "+(BT[b.t]||b.t))).join(", ")}</span>`:""}${i.armor?` <span class="s">armor ${esc(i.armorBase)}${i.dexMax!==""&&i.dexMax!=null?" + DEX (max "+esc(i.dexMax)+")":" + DEX"}</span>`:""}</div><button class="tog ${i.equipped?"on":""}" data-eq="${n}">Equipped</button>${i.attune?`<button class="tog ${i.attuned?"on":""}" data-at="${n}">Attuned</button>`:"<span></span>"}</div>`).join("")}<p><button class="btn sm" id="additem">Add item</button></p>`,
+  Inventory:`<div class="act"><b>Attuned ${att} / 3</b></div>${c.items.map((i,n)=>`<div class="inv"><div><b>${esc(i.name)}</b>${+i.qty>1?" ×"+esc(i.qty):""}${(i.bonuses||[]).length?` <span class="s">${i.bonuses.map(b=>esc(blabel(b))).join(", ")}</span>`:""}${i.armor?` <span class="s">armor ${esc(i.armorBase)}${i.dexMax!==""&&i.dexMax!=null?" + DEX (max "+esc(i.dexMax)+")":" + DEX"}</span>`:""}</div><button class="tog ${i.equipped?"on":""}" data-eq="${n}">Equipped</button>${i.attune?`<button class="tog ${i.attuned?"on":""}" data-at="${n}">Attuned</button>`:"<span></span>"}</div>`).join("")}<p><button class="btn sm" id="additem">Add item</button></p>`,
   "AL Log":`<div class="notes"><div class="row"><label>Level<input value="${d.lvl}" disabled></label><label>Downtime days<input data-p="log.dt" value="${esc(c.log.dt)}"></label><label>Gold<input data-p="log.gold" value="${esc(c.log.gold)}"></label></div><label>Story awards and gifts<textarea rows="3" data-p="log.awards">${esc(c.log.awards)}</textarea></label><label>Session log (adventure code, date, DM, changes)<textarea rows="8" data-p="log.sessions">${esc(c.log.sessions)}</textarea></label></div>`};
  $("tabs").innerHTML=Object.keys(P).map(t=>`<button role="tab" aria-selected="${t==ptab}">${t}</button>`).join("");
  $("pbody").innerHTML=P[ptab];
@@ -330,7 +330,9 @@ const inp=(c,p,l,type="text",extra="")=>{const v=getP(c,p);return type=="checkbo
 const sel=(c,p,l,opts)=>{const v=getP(c,p);return`<label>${l}<select data-p="${p}">${Object.entries(opts).map(([k,t])=>`<option value="${k}" ${String(v)==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`};
 const del=p=>`<span class="ord"><button class="btn sm" data-mv="${p}" data-dir="-1" aria-label="Move up">↑</button><button class="btn sm" data-mv="${p}" data-dir="1" aria-label="Move down">↓</button></span> <button class="btn sm del" data-del="${p}">Remove</button>`;
 const abOpts={str:"STR",dex:"DEX",con:"CON",int:"INT",wis:"WIS",cha:"CHA"};
-const bonusEd=(c,p)=>`<div class="lbl">Bonuses (apply while equipped / always for features)</div>${(getP(c,p)||[]).map((b,j)=>`<div class="row">${sel(c,`${p}.${j}.t`,"Applies to",BT)}${inp(c,`${p}.${j}.v`,"Amount","number")}<div style="align-self:end">${del(`${p}.${j}`)}</div></div>`).join("")}<div><button class="btn sm" data-add="${p}">Add bonus</button></div>`;
+const bonusEd=(c,p)=>`<div class="lbl">Bonuses (apply while equipped / always for features)</div>${(getP(c,p)||[]).map((b,j)=>`<div class="row">${sel(c,`${p}.${j}.t`,"Applies to",BT)}${b.t=="skill"?sel(c,`${p}.${j}.s`,"Which skill",skOpts):""}${inp(c,`${p}.${j}.v`,"Amount","number")}<div style="align-self:end">${del(`${p}.${j}`)}</div></div>`).join("")}<div><button class="btn sm" data-add="${p}">Add bonus</button></div>`;
+const blabel=b=>sg(+b.v||0)+" "+(b.t=="skill"?(!b.s||b.s=="all"?"all skills":b.s):(BT[b.t]||b.t));
+const skOpts={all:"All skills",...Object.fromEntries(SK.map(([n])=>[n,n]))};
 let etab="Basics";
 const E={
  Basics:c=>`<div class="card"><div class="row">${inp(c,"name","Character name")}${inp(c,"species","Species")}${inp(c,"background","Background")}</div></div>
@@ -346,6 +348,7 @@ const E={
  Attacks:c=>`${c.attacks.map((a,i)=>`<div class="card"><div class="row">${inp(c,`attacks.${i}.name`,"Name")}${sel(c,`attacks.${i}.ability`,"Ability",{...abOpts,none:"None"})}${inp(c,`attacks.${i}.bonus`,"Extra to-hit","number")}${inp(c,`attacks.${i}.dmg`,"Damage dice")}${inp(c,`attacks.${i}.type`,"Damage type")}</div><div class="row">${inp(c,`attacks.${i}.prof`,"Proficient","checkbox")}${inp(c,`attacks.${i}.addMod`,"Add modifier to damage","checkbox")}${inp(c,`attacks.${i}.notes`,"Notes")}</div><div>${del(`attacks.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="attacks">Add attack</button></p>`,
  Features:c=>`${c.features.map((f,i)=>`<div class="card"><div class="row">${inp(c,`features.${i}.name`,"Name")}${sel(c,`features.${i}.cat`,"Shows under",CATS)}</div><label>Description<textarea rows="2" data-p="features.${i}.text">${esc(f.text)}</textarea></label>${bonusEd(c,`features.${i}.bonuses`)}<div>${del(`features.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="features">Add feature</button></p>`,
  Equipment:c=>`${c.items.map((it,i)=>`<div class="card"><div class="row">${inp(c,`items.${i}.name`,"Item")}${inp(c,`items.${i}.qty`,"Qty","number")}</div><div class="row">${inp(c,`items.${i}.equipped`,"Equipped","checkbox")}${inp(c,`items.${i}.attune`,"Needs attunement","checkbox")}${inp(c,`items.${i}.attuned`,"Attuned","checkbox")}${inp(c,`items.${i}.armor`,"Is armor","checkbox")}</div><div class="row">${inp(c,`items.${i}.armorBase`,"Armor base AC","number")}${inp(c,`items.${i}.dexMax`,"Max DEX bonus (blank = no cap)","number")}</div>${bonusEd(c,`items.${i}.bonuses`)}${inp(c,`items.${i}.notes`,"Notes")}<div>${del(`items.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="items">Add item</button></p>`,
+ "Level Notes":c=>{const lvl=c.classes.reduce((a,k)=>a+(+k.level||0),0)||1,n=Math.max(lvl,+c.levelBoxes||0,...Object.keys(c.levelNotes||{}).filter(k=>(c.levelNotes[k]||"").trim()).map(Number));return`<p class="help">One box per character level. Note the class you took and everything it gave you: features, choices, feats, spells, HP. You're level ${lvl}, so there are at least ${lvl} boxes.</p>${Array.from({length:n},(_,i)=>`<div class="card"><label>Level ${i+1}${i<lvl?"":" (planned)"}<textarea rows="3" data-p="levelNotes.${i+1}" placeholder="Class, features, choices">${esc((c.levelNotes||{})[i+1])}</textarea></label></div>`).join("")}${n<20?`<p><button class="btn sm" id="addlvl">Add level ${n+1} box</button></p>`:""}`},
  Characters:c=>`<div class="card"><div class="lbl">Your characters</div>${DB.chars.map(x=>`<div class="inv"><div><b>${esc(x.name)}</b>${x.id==DB.cur?" <span class='s'>(open)</span>":""}</div>${x.id==DB.cur?"<span></span>":`<button class="tog" data-open="${x.id}">Open</button>`}<button class="tog" data-rm="${x.id}">Delete</button></div>`).join("")}<p><button class="btn sm" id="newc">New blank character</button> <button class="btn sm" id="dupc">Duplicate this one</button></p></div>
   <div class="card"><div class="lbl">Backup</div><p class="help">Save a copy before events. The backup is a text file you can keep in Drive or email to yourself.</p><p><button class="btn sm" id="exp">Download backup</button> <button class="btn sm" id="copy">Copy backup text</button></p><label>Restore or import (choose a backup file)<input type="file" id="impf" accept=".json,application/json"></label><label>Or paste backup text<textarea rows="3" id="impt"></textarea></label><p><button class="btn sm" id="impb">Import pasted text</button></p></div>`};
 function openEd(t){if(t)etab=t;$("ed").classList.add("open");edraw()}
@@ -353,7 +356,7 @@ function edraw(){$("etabs").innerHTML=Object.keys(E).map(t=>`<button aria-select
 $("edit").onclick=()=>openEd();
 $("done").onclick=()=>{$("ed").classList.remove("open");draw()};
 $("etabs").onclick=e=>{const b=e.target.closest("button");if(b){etab=b.textContent;edraw();$("ebody").scrollTop=0}};
-const onField=e=>{const t=e.target,p=t.dataset.p;if(!p)return;const c=C();let v=t.type=="checkbox"?t.checked:t.value;if(t.type=="number"&&v!=="")v=+v;if(p.startsWith("skills."))v=+v;setP(c,p,v);save()};
+const onField=e=>{const t=e.target,p=t.dataset.p;if(!p)return;const c=C();let v=t.type=="checkbox"?t.checked:t.value;if(t.type=="number"&&v!=="")v=+v;if(p.startsWith("skills."))v=+v;setP(c,p,v);save();if(e.type=="change"&&/\.bonuses\.\d+\.t$/.test(p))edraw()};
 $("ebody").addEventListener("input",onField);$("ebody").addEventListener("change",onField);
 $("ebody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C();
  if(b.dataset.add){const p=b.dataset.add,arr=getP(c,p)??(setP(c,p,[]),getP(c,p));const key=p.split(".").pop();arr.push(key=="bonuses"?{t:"ac",v:1}:ADD[key]());save();edraw();return}
@@ -361,6 +364,7 @@ $("ebody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C
  if(b.dataset.del){const k=b.dataset.del.split(".");const i=+k.pop();getP(c,k.join(".")).splice(i,1);save();edraw();return}
  if(b.dataset.open){DB.cur=b.dataset.open;save();draw();edraw();return}
  if(b.dataset.rm){if(DB.chars.length<2){toast("Keep at least one character.");return}if(b.textContent!="Tap again to delete"){b.textContent="Tap again to delete";return}DB.chars=DB.chars.filter(x=>x.id!=b.dataset.rm);if(!DB.chars.some(x=>x.id==DB.cur))DB.cur=DB.chars[0].id;save();draw();edraw();return}
+ if(b.id=="addlvl"){const lvl=c.classes.reduce((a,k)=>a+(+k.level||0),0)||1;c.levelBoxes=Math.max(+c.levelBoxes||0,lvl,Object.keys(c.levelNotes||{}).length)+1;save();edraw();return}
  if(b.id=="newc"){const n=blank();DB.chars.push(n);DB.cur=n.id;save();etab="Basics";draw();edraw();return}
  if(b.id=="dupc"){const n=structuredClone(c);n.id=uid();n.name+=" (copy)";DB.chars.push(n);DB.cur=n.id;save();draw();edraw();return}
  if(b.id=="exp"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:"application/json"}));a.download="character-sheet-backup-"+new Date().toLocaleDateString("en-CA")+".json";a.click();toast("Backup downloaded.")}catch(_){toast("Download blocked here. Use Copy backup text.")}return}
