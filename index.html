@@ -147,6 +147,25 @@ input[type=checkbox]{width:24px;height:24px;min-height:0}
 .sbres .spl summary .btn{flex:none}
 .attr{font-size:12px;color:var(--soft);padding:10px 14px;border-top:1px solid var(--line)}
 @media (max-width:640px){.sbtop{grid-template-columns:1fr 1fr}}
+.cmp{border:2px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px}
+.cmp.off{opacity:.75}
+.cmp .ch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cmp .ch b{font:400 26px/1.05 "Pirata One",serif;flex:1}
+.cmp .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:8px 0}
+.cmp .st div{border:1.5px solid var(--line);border-radius:8px;text-align:center;padding:4px}
+.cmp .st span{display:block}.cmp .st b{display:block;font:800 22px/1.1 "Alegreya Sans"}
+.cmp .chp{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.cmp .chp .big{font:800 34px/1 "Alegreya Sans";text-align:center}
+.cmp .chp .big small{font-size:18px;color:var(--soft)}
+.cmp .cpad{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cmp .cpad input{grid-column:1/-1;text-align:center;font-size:20px}
+.cmp .cpad button{min-height:44px;border:2px solid var(--line);border-radius:8px;font-weight:800}
+.cmp .cpad .d{background:var(--red);border-color:var(--red);color:#fff}
+.cmp .abl{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font-size:13px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0;margin:6px 0}
+.cmp .abl b{display:block;font-size:17px}
+.cmp .ln{font-size:14.5px;margin:2px 0}
+.cmp h5{font:17px "IM Fell English SC";margin:8px 0 2px;border-bottom:1px solid var(--line)}
+.cmp p{margin:3px 0;font-size:15px;white-space:pre-line}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fill);color:var(--on);padding:10px 16px;border-radius:10px;z-index:20;display:none}
 @media (orientation:portrait),(max-width:1100px){
  .sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "vit vit" "abil res" "pan pan"}
@@ -198,6 +217,11 @@ input[type=checkbox]{width:24px;height:24px;min-height:0}
 <div class="pick" id="pick" role="dialog" aria-label="Choose a character">
  <h1>Your Characters</h1><p class="help">Each character keeps its own sheet, resources and log.</p>
  <div class="pgrid" id="pgrid"></div>
+</div>
+<div class="sb" id="cb" role="dialog" aria-label="Creature list">
+ <div class="sbtop"><input id="cq" type="search" placeholder="Search creatures" aria-label="Search creatures"><select id="ccr" aria-label="Challenge rating"><option value="">Any CR</option><option value="0.25">CR ¼ or less</option><option value="1">CR 1 or less</option><option value="2">CR 2 or less</option><option value="5">CR 5 or less</option></select><select id="cty" aria-label="Type"><option value="">All types</option></select><button class="btn dark" id="cbclose">Done</button></div>
+ <div class="sbres" id="cbres"></div>
+ <div class="attr">Stat blocks are from the System Reference Document 5.2.1 by Wizards of the Coast LLC, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Creatures from other books can be added as custom stat blocks.</div>
 </div>
 <div class="sb" id="sb" role="dialog" aria-label="Spell list">
  <div class="sbtop"><input id="sq" type="search" placeholder="Search spells" aria-label="Search spells"><select id="sl" aria-label="Level"><option value="">All levels</option><option value="0">Cantrips</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option><option value="4">Level 4</option><option value="5">Level 5</option><option value="6">Level 6</option><option value="7">Level 7</option><option value="8">Level 8</option><option value="9">Level 9</option></select><select id="scl" aria-label="Class"><option value="">All classes</option></select><button class="btn dark" id="sbclose">Done</button></div>
@@ -336,6 +360,25 @@ function spellsPanel(c,cast){
 }
 $("pbody").addEventListener("click",e=>{if(e.target.closest("summary button"))e.preventDefault()},true);
 
+// companions
+let CREATURES=null;
+const ABK=["STR","DEX","CON","INT","WIS","CHA"];
+function cvars(c,d,sl){const k=c.casting[0],mm=k?d.m[k.ability]||0:0,b=d.bon.spell||0;const v={PB:d.pb,LVL:d.lvl,SL:+sl||0,SATK:d.pb+mm+b,DC:8+d.pb+mm+b};for(const a of AB)v[a.toUpperCase()]=d.m[a];for(const x of c.classes)if(x.name&&/^[A-Za-z]+$/.test(x.name))v[x.name.toUpperCase()]=+x.level||0;return v}
+function calc(e,v){e=String(e??"").trim();if(e==="")return null;let bad=false;const r=e.replace(/[A-Za-z]+/g,w=>{const k=w.toUpperCase();if(k in v)return"("+v[k]+")";bad=true;return"0"});if(bad||!/^[\d+\-*/(). ]+$/.test(r))return null;try{const n=Function("return("+r+")")();return Number.isFinite(n)?Math.floor(n):null}catch(_){return null}}
+const cnum=(e,v)=>{const n=calc(e,v);return n==null?esc(e):n};
+const ctext=(t,v)=>esc(t).replace(/\{([^}]+)\}/g,(m,x)=>{const sgn=x.trim().startsWith("+"),n=calc(x.replace(/^\s*\+/,""),v);return n==null?m:(sgn?sg(n):String(n))});
+const usesSL=x=>/\bSL\b/i.test(JSON.stringify([x.ac,x.hp,x.tr,x.act,x.bon,x.rea,x.sp]));
+function compsPanel(c,d){const L=c.comps||[];c.state.comp??={};
+ return (L.length?L.map((x,i)=>{const v=cvars(c,d,x.sl),max=calc(x.hp,v)??0,st=c.state.comp[x.id]??={hp:max,temp:0};st.hp=Math.min(st.hp,max);
+  const blk=(h,a)=>a&&a.length?`<h5>${h}</h5>`+a.map(t=>`<p><b>${esc(t.n)}.</b> ${ctext(t.x,v)}</p>`).join(""):"";
+  const line=(l,t)=>t?`<div class="ln"><b>${l}</b> ${esc(t)}</div>`:"";
+  return`<div class="cmp ${x.active?"":"off"}"><div class="ch"><b>${esc(x.n)}</b><span class="s">${esc([x.sz,x.ty].filter(Boolean).join(" "))}</span>${usesSL(x)?`<label class="lbl" style="display:flex;gap:6px;align-items:center">Cast at<select data-p="comps.${i}.sl" style="width:auto">${[1,2,3,4,5,6,7,8,9].map(n=>`<option ${+x.sl==n?"selected":""}>${n}</option>`).join("")}</select></label>`:""}<button class="tog ${x.active?"on":""}" data-cact="${i}">${x.active?"Active":"Inactive"}</button></div>
+  ${x.active?`<div class="chp"><div class="big">${st.hp}<small> / ${max}</small>${st.temp?`<div class="temp">+${st.temp} temp</div>`:""}</div><div class="cpad"><input type="number" inputmode="numeric" min="0" placeholder="Amount" id="ca${i}" aria-label="Amount for ${esc(x.n)}"><button class="d" data-cop="dmg" data-ci="${i}">Damage</button><button data-cop="heal" data-ci="${i}">Heal</button><button data-cop="tmp" data-ci="${i}">Temp HP</button><button data-cop="full" data-ci="${i}">Full HP</button></div></div>
+  <div class="st"><div><span class="lbl">AC</span><b>${cnum(x.ac,v)}</b></div><div><span class="lbl">Speed</span><span>${esc(x.sp)}</span></div>${x.cr?`<div><span class="lbl">CR</span><b>${esc(x.cr)}</b></div>`:""}</div>
+  <div class="abl">${ABK.map((a,j)=>{const sc=+x.ab[j]||10;return`<div>${a}<b>${sg(Math.floor((sc-10)/2))}</b>${sc}</div>`}).join("")}</div>
+  ${line("Saves",x.sv)}${line("Skills",x.sk)}${line("Resistances",x.res)}${line("Immunities",x.imm)}${line("Vulnerabilities",x.vul)}${line("Senses",x.sen)}${line("Languages",x.lang)}${x.note?`<div class="ln s">${esc(x.note)}</div>`:""}
+  ${blk("Traits",x.tr)}${blk("Actions",x.act)}${blk("Bonus Actions",x.bon)}${blk("Reactions",x.rea)}`:""}</div>`}).join(""):`<div class="empty">No companions yet.</div>`)+`<p><button class="btn sm" id="addcomp">Add or edit companions</button></p>`}
+
 // detail panels
 function tabs(){
  const c=C(),d=D(c);
@@ -346,6 +389,7 @@ function tabs(){
  const P={
   Actions:(atk?`<h4>Attacks</h4>${atk}`:"")+(cast?`<h4>Spellcasting</h4>${cast}<div class="act s">Your spells are in the Spells tab.</div>`:"")+(feat("action")?`<h4>Other actions</h4>${feat("action")}`:"")||`<div class="empty">Add attacks and actions under Edit.</div>`,
   Spells:spellsPanel(c,cast),
+  Companions:compsPanel(c,d),
   Bonus:feat("bonus")||`<div class="empty">None yet.</div>`,
   Reactions:`<div class="act"><b>Opportunity Attack</b></div>`+feat("reaction"),
   Features:(feat("feature")||`<div class="empty">None yet.</div>`)+(feat("other")?`<h4>Proficiencies and other</h4>${feat("other")}`:""),
@@ -362,12 +406,19 @@ $("pbody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C
  if(b.dataset.sl){const L=b.dataset.sl,max=+c.slots[L]||0,su=c.state.slotsUsed??={};let left=max-(su[L]||0);const j=+b.dataset.j;left=j+1==left?j:j+1;su[L]=max-left;save();tabs()}
  if(b.dataset.prep){const sp=c.spells[b.dataset.prep];sp.prep=!sp.prep;save();tabs()}
  if(b.id=="prepOnly"){prepOnly=!prepOnly;tabs()}
- if(b.id=="addspell"){openEd("Spells")}};
-$("pbody").oninput=e=>{const p=e.target.dataset.p;if(p){setP(C(),p,e.target.value);save()}};
+ if(b.id=="addspell"){openEd("Spells")}
+ if(b.id=="addcomp"){openEd("Companions")}
+ if(b.dataset.cact){const x=c.comps[b.dataset.cact];x.active=!x.active;save();tabs()}
+ if(b.dataset.cop){const i=+b.dataset.ci,x=c.comps[i],d=D(c),v=cvars(c,d,x.sl),max=calc(x.hp,v)??0,st=c.state.comp[x.id]??={hp:max,temp:0},n=Math.max(0,Math.floor(+$("ca"+i).value||0)),op=b.dataset.cop;
+  if(op=="dmg"){const t=Math.min(st.temp,n);st.temp-=t;st.hp=Math.max(0,st.hp-(n-t))}else if(op=="heal")st.hp=Math.min(max,st.hp+n);else if(op=="tmp")st.temp=Math.max(st.temp,n);else{st.hp=max;st.temp=0}
+  save();tabs()}};
+$("pbody").addEventListener("change",e=>{const p=e.target.dataset.p;if(p&&p.startsWith("comps.")){const c=C(),x=c.comps[+p.split(".")[1]],old=calc(x.hp,cvars(c,D(c),x.sl));setP(c,p,e.target.value);const nw=calc(x.hp,cvars(c,D(c),x.sl)),st=c.state.comp?.[x.id];if(st&&st.hp==old)st.hp=nw;save();tabs()}});
+$("pbody").oninput=e=>{const p=e.target.dataset.p;if(p&&!p.startsWith("comps.")){setP(C(),p,e.target.value);save()}};
 
 // editor
 const newItem=()=>({name:"New item",qty:1,equipped:true,attune:false,attuned:false,armor:false,armorBase:"",dexMax:"",bonuses:[],notes:""});
-const ADD={spells:()=>({n:"New spell",l:1,s:"",t:"Action",r:"",k:"",d:"",cn:false,ri:false,x:"",h:"",prep:true,always:false,custom:true}),classes:()=>({name:"",subclass:"",level:1,hd:8}),casting:()=>({label:"",ability:"cha"}),resources:()=>({id:uid(),name:"New resource",max:"1",reset:"long"}),attacks:()=>({name:"New attack",ability:"str",prof:true,bonus:0,dmg:"1d6",addMod:true,type:"",notes:""}),features:()=>({name:"New feature",cat:"feature",text:"",bonuses:[]}),items:newItem};
+const NB=()=>({n:"",x:""});
+const ADD={tr:NB,act:NB,bon:NB,rea:NB,leg:NB,comps:()=>({id:uid(),n:"New creature",sz:"",ty:"",al:"",ac:"10",hp:"10",hd:"",sp:"30 ft.",ab:[10,10,10,10,10,10],sv:"",sk:"",sen:"",lang:"",cr:"",res:"",imm:"",vul:"",tr:[],act:[],bon:[],rea:[],leg:[],sl:"",active:true,note:"",custom:true}),spells:()=>({n:"New spell",l:1,s:"",t:"Action",r:"",k:"",d:"",cn:false,ri:false,x:"",h:"",prep:true,always:false,custom:true}),classes:()=>({name:"",subclass:"",level:1,hd:8}),casting:()=>({label:"",ability:"cha"}),resources:()=>({id:uid(),name:"New resource",max:"1",reset:"long"}),attacks:()=>({name:"New attack",ability:"str",prof:true,bonus:0,dmg:"1d6",addMod:true,type:"",notes:""}),features:()=>({name:"New feature",cat:"feature",text:"",bonuses:[]}),items:newItem};
 function getP(o,p){return p.split(".").reduce((a,k)=>a?.[k],o)}
 function setP(o,p,v){const k=p.split(".");const last=k.pop();const t=k.reduce((a,x)=>a[x]??=( /^\d+$/.test(x)?[]:{}),o);t[last]=v}
 const inp=(c,p,l,type="text",extra="")=>{const v=getP(c,p);return type=="checkbox"?`<label class="chk"><input type="checkbox" data-p="${p}" ${v?"checked":""}> ${l}</label>`:`<label>${l}<input type="${type}" data-p="${p}" ${type=="number"?'inputmode="numeric"':""} value="${esc(v)}" ${extra}></label>`};
@@ -392,27 +443,40 @@ const E={
  Attacks:c=>`${c.attacks.map((a,i)=>`<div class="card"><div class="row">${inp(c,`attacks.${i}.name`,"Name")}${sel(c,`attacks.${i}.ability`,"Ability",{...abOpts,none:"None"})}${inp(c,`attacks.${i}.bonus`,"Extra to-hit","number")}${inp(c,`attacks.${i}.dmg`,"Damage dice")}${inp(c,`attacks.${i}.type`,"Damage type")}</div><div class="row">${inp(c,`attacks.${i}.prof`,"Proficient","checkbox")}${inp(c,`attacks.${i}.addMod`,"Add modifier to damage","checkbox")}${inp(c,`attacks.${i}.notes`,"Notes")}</div><div>${del(`attacks.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="attacks">Add attack</button></p>`,
  Features:c=>`${c.features.map((f,i)=>`<div class="card"><div class="row">${inp(c,`features.${i}.name`,"Name")}${sel(c,`features.${i}.cat`,"Shows under",CATS)}</div><label>Description<textarea rows="2" data-p="features.${i}.text">${esc(f.text)}</textarea></label>${bonusEd(c,`features.${i}.bonuses`)}<div>${del(`features.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="features">Add feature</button></p>`,
  Equipment:c=>`${c.items.map((it,i)=>`<div class="card"><div class="row">${inp(c,`items.${i}.name`,"Item")}${inp(c,`items.${i}.qty`,"Qty","number")}</div><div class="row">${inp(c,`items.${i}.equipped`,"Equipped","checkbox")}${inp(c,`items.${i}.attune`,"Needs attunement","checkbox")}${inp(c,`items.${i}.attuned`,"Attuned","checkbox")}${inp(c,`items.${i}.armor`,"Is armor","checkbox")}</div><div class="row">${inp(c,`items.${i}.armorBase`,"Armor base AC","number")}${inp(c,`items.${i}.dexMax`,"Max DEX bonus (blank = no cap)","number")}</div>${bonusEd(c,`items.${i}.bonuses`)}${inp(c,`items.${i}.notes`,"Notes")}<div>${del(`items.${i}`)}</div></div>`).join("")}<p><button class="btn sm" data-add="items">Add item</button></p>`,
+ Companions:c=>`<p><button class="btn sm dark" id="cbrowse">Browse creatures</button> <button class="btn sm" data-add="comps">Add custom creature</button></p>
+  <p class="help">AC, HP and any text in {curly braces} can use formulas: PB, LVL, SL (the slot level a summon was cast at), SATK (your spell attack), DC (your save DC), STR to CHA (your modifiers) or a class name for its level. Examples: HP <b>40+10*(SL-4)</b>, attack <b>{+SATK}</b>, damage <b>1d8+{3+SL}</b>. Familiar Friend: add <b>+2*LVL</b> to the familiar's HP.</p>
+  ${(c.comps||[]).map((x,i)=>{const P="comps."+i,lst=(k,h)=>`<div class="lbl">${h}</div>${(x[k]||[]).map((t,j)=>`<div class="card"><div class="row">${inp(c,`${P}.${k}.${j}.n`,"Name")}</div><label>Text<textarea rows="2" data-p="${P}.${k}.${j}.x">${esc(t.x)}</textarea></label><div>${del(`${P}.${k}.${j}`)}</div></div>`).join("")}<div><button class="btn sm" data-add="${P}.${k}">Add ${h.toLowerCase().replace(/s$/,"")}</button></div>`;
+   return`<details class="card spl" data-k="${P}"><summary><b>${esc(x.n)}</b><span class="s">${esc([x.sz,x.ty].filter(Boolean).join(" "))}${x.custom?" · custom":""}</span></summary>
+   <div class="row">${inp(c,P+".n","Name")}${inp(c,P+".sz","Size")}${inp(c,P+".ty","Type")}${inp(c,P+".cr","CR")}</div>
+   <div class="row">${inp(c,P+".ac","AC (formula ok)")}${inp(c,P+".hp","Max HP (formula ok)")}${inp(c,P+".sp","Speed")}${inp(c,P+".sl","Default cast level","number")}</div>
+   <div class="row">${ABK.map((a,j)=>inp(c,`${P}.ab.${j}`,a,"number")).join("")}</div>
+   <div class="row">${inp(c,P+".sv","Saves")}${inp(c,P+".sk","Skills")}</div><div class="row">${inp(c,P+".res","Resistances")}${inp(c,P+".imm","Immunities")}${inp(c,P+".vul","Vulnerabilities")}</div>
+   <div class="row">${inp(c,P+".sen","Senses")}${inp(c,P+".lang","Languages")}</div>${inp(c,P+".note","Note (e.g. Familiar Friend: +2×level HP)")}
+   ${lst("tr","Traits")}${lst("act","Actions")}${lst("bon","Bonus Actions")}${lst("rea","Reactions")}
+   <div><a href="https://dnd2024.wikidot.com/" target="_blank" rel="noopener">Look up online</a></div><div>${del(P)}</div></details>`}).join("")}`,
  Spells:c=>`<div class="card"><div class="lbl">Spell slots per level (not counting Pact Magic)</div><div class="row">${Array.from({length:9},(_,i)=>inp(c,`slots.${i+1}`,"Level "+(i+1),"number")).join("")}</div></div>
   <p><button class="btn sm dark" id="sbrowse">Browse spell list</button> <button class="btn sm" data-add="spells">Add custom spell</button></p>
   <p class="help">Browse adds spells from the free rules (SRD 5.2.1), which works offline. For any other spell, add a custom spell and use its "Look up online" link to copy the text from wikidot.</p>
-  ${(c.spells||[]).map((x,i)=>`<details class="card spl"><summary><b>${esc(x.n)}</b><span class="s">${LV(x.l)}${x.custom?" · custom":""}</span></summary><div class="row">${inp(c,`spells.${i}.n`,"Name")}${inp(c,`spells.${i}.l`,"Level (0 = cantrip)","number")}${inp(c,`spells.${i}.s`,"School")}${inp(c,`spells.${i}.t`,"Casting time")}${inp(c,`spells.${i}.r`,"Range")}</div><div class="row">${inp(c,`spells.${i}.k`,"Components")}${inp(c,`spells.${i}.d`,"Duration")}</div><div class="row">${inp(c,`spells.${i}.cn`,"Concentration","checkbox")}${inp(c,`spells.${i}.ri`,"Ritual","checkbox")}${inp(c,`spells.${i}.prep`,"Prepared","checkbox")}${inp(c,`spells.${i}.always`,"Always prepared","checkbox")}</div><label>Description<textarea rows="4" data-p="spells.${i}.x">${esc(x.x)}</textarea></label><label>At higher levels<textarea rows="2" data-p="spells.${i}.h">${esc(x.h)}</textarea></label><div><a href="${wiki(x.n)}" target="_blank" rel="noopener">Look up online</a></div><div>${del(`spells.${i}`)}</div></details>`).join("")}`,
+  ${(c.spells||[]).map((x,i)=>`<details class="card spl" data-k="spells.${i}"><summary><b>${esc(x.n)}</b><span class="s">${LV(x.l)}${x.custom?" · custom":""}</span></summary><div class="row">${inp(c,`spells.${i}.n`,"Name")}${inp(c,`spells.${i}.l`,"Level (0 = cantrip)","number")}${inp(c,`spells.${i}.s`,"School")}${inp(c,`spells.${i}.t`,"Casting time")}${inp(c,`spells.${i}.r`,"Range")}</div><div class="row">${inp(c,`spells.${i}.k`,"Components")}${inp(c,`spells.${i}.d`,"Duration")}</div><div class="row">${inp(c,`spells.${i}.cn`,"Concentration","checkbox")}${inp(c,`spells.${i}.ri`,"Ritual","checkbox")}${inp(c,`spells.${i}.prep`,"Prepared","checkbox")}${inp(c,`spells.${i}.always`,"Always prepared","checkbox")}</div><label>Description<textarea rows="4" data-p="spells.${i}.x">${esc(x.x)}</textarea></label><label>At higher levels<textarea rows="2" data-p="spells.${i}.h">${esc(x.h)}</textarea></label><div><a href="${wiki(x.n)}" target="_blank" rel="noopener">Look up online</a></div><div>${del(`spells.${i}`)}</div></details>`).join("")}`,
  "Level Notes":c=>{const lvl=c.classes.reduce((a,k)=>a+(+k.level||0),0)||1,n=Math.max(lvl,+c.levelBoxes||0,...Object.keys(c.levelNotes||{}).filter(k=>(c.levelNotes[k]||"").trim()).map(Number));return`<p class="help">One box per character level. Note the class you took and everything it gave you: features, choices, feats, spells, HP. You're level ${lvl}, so there are at least ${lvl} boxes.</p>${Array.from({length:n},(_,i)=>`<div class="card"><label>Level ${i+1}${i<lvl?"":" (planned)"}<textarea rows="3" data-p="levelNotes.${i+1}" placeholder="Class, features, choices">${esc((c.levelNotes||{})[i+1])}</textarea></label></div>`).join("")}${n<20?`<p><button class="btn sm" id="addlvl">Add level ${n+1} box</button></p>`:""}`},
  Characters:c=>`<div class="card"><div class="lbl">Your characters</div>${DB.chars.map(x=>`<div class="inv"><div><b>${esc(x.name)}</b>${x.id==DB.cur?" <span class='s'>(open)</span>":""}</div>${x.id==DB.cur?"<span></span>":`<button class="tog" data-open="${x.id}">Open</button>`}<button class="tog" data-rm="${x.id}">Delete</button></div>`).join("")}<p><button class="btn sm" id="newc">New blank character</button> <button class="btn sm" id="dupc">Duplicate this one</button></p></div>
   <div class="card"><div class="lbl">Backup</div><p class="help">Save a copy before events. The backup is a text file you can keep in Drive or email to yourself.</p><p><button class="btn sm" id="exp">Download backup</button> <button class="btn sm" id="copy">Copy backup text</button></p><label>Restore or import (choose a backup file)<input type="file" id="impf" accept=".json,application/json"></label><label>Or paste backup text<textarea rows="3" id="impt"></textarea></label><p><button class="btn sm" id="impb">Import pasted text</button></p></div>`};
 function openEd(t){if(t)etab=t;$("ed").classList.add("open");edraw()}
-function edraw(){$("etabs").innerHTML=Object.keys(E).map(t=>`<button aria-selected="${t==etab}">${t}</button>`).join("");$("ebody").innerHTML=E[etab](C());}
+let keepOpen=[];
+function edraw(){const open=[...$("ebody").querySelectorAll("details[open]")].map(d=>d.dataset.k).concat(keepOpen);keepOpen=[];$("etabs").innerHTML=Object.keys(E).map(t=>`<button aria-selected="${t==etab}">${t}</button>`).join("");$("ebody").innerHTML=E[etab](C());for(const k of open){const d=k&&$("ebody").querySelector(`details[data-k="${k}"]`);if(d)d.open=true}}
 $("edit").onclick=()=>openEd();
 $("done").onclick=()=>{$("ed").classList.remove("open");draw()};
 $("etabs").onclick=e=>{const b=e.target.closest("button");if(b){etab=b.textContent;edraw();$("ebody").scrollTop=0}};
 const onField=e=>{const t=e.target,p=t.dataset.p;if(!p)return;const c=C();let v=t.type=="checkbox"?t.checked:t.value;if(t.type=="number"&&v!=="")v=+v;if(p.startsWith("skills."))v=+v;setP(c,p,v);save();if(e.type=="change"&&/\.bonuses\.\d+\.t$/.test(p))edraw()};
 $("ebody").addEventListener("input",onField);$("ebody").addEventListener("change",onField);
 $("ebody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C();
- if(b.dataset.add){const p=b.dataset.add,arr=getP(c,p)??(setP(c,p,[]),getP(c,p));const key=p.split(".").pop();arr.push(key=="bonuses"?{t:"ac",v:1}:ADD[key]());save();edraw();return}
+ if(b.dataset.add){const p=b.dataset.add,arr=getP(c,p)??(setP(c,p,[]),getP(c,p));const key=p.split(".").pop();arr.push(key=="bonuses"?{t:"ac",v:1}:ADD[key]());save();if(p=="comps"||p=="spells")keepOpen.push(p+"."+(arr.length-1));edraw();if(p=="comps"||p=="spells")$("ebody").querySelector(`details[data-k="${p}.${arr.length-1}"]`)?.scrollIntoView({block:"start"});return}
  if(b.dataset.mv){const k=b.dataset.mv.split(".");const i=+k.pop(),arr=getP(c,k.join(".")),j=i+ +b.dataset.dir;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];save();edraw();const card=$("ebody").querySelector(`[data-mv="${k.join(".")}.${j}"]`);card?.closest(".card,.row")?.scrollIntoView({block:"center"});return}
  if(b.dataset.del){const k=b.dataset.del.split(".");const i=+k.pop();getP(c,k.join(".")).splice(i,1);save();edraw();return}
  if(b.dataset.open){DB.cur=b.dataset.open;save();draw();edraw();return}
  if(b.dataset.rm){if(DB.chars.length<2){toast("Keep at least one character.");return}if(b.textContent!="Tap again to delete"){b.textContent="Tap again to delete";return}DB.chars=DB.chars.filter(x=>x.id!=b.dataset.rm);if(!DB.chars.some(x=>x.id==DB.cur))DB.cur=DB.chars[0].id;save();draw();edraw();return}
  if(b.id=="sbrowse"){openSB();return}
+ if(b.id=="cbrowse"){openCB();return}
  if(b.id=="addlvl"){const lvl=c.classes.reduce((a,k)=>a+(+k.level||0),0)||1;c.levelBoxes=Math.max(+c.levelBoxes||0,lvl,Object.keys(c.levelNotes||{}).length)+1;save();edraw();return}
  if(b.id=="newc"){const n=blank();DB.chars.push(n);DB.cur=n.id;save();etab="Basics";draw();edraw();return}
  if(b.id=="dupc"){const n=structuredClone(c);n.id=uid();n.name+=" (copy)";DB.chars.push(n);DB.cur=n.id;save();draw();edraw();return}
@@ -445,6 +509,15 @@ async function seedSpells(){const c=DB.chars.find(x=>x.id=="skk");if(!c||c.spell
 draw();
 if(DB.chars.length>1)picker();
 seedSpells();
+async function getCreatures(){if(CREATURES)return CREATURES;const r=await fetch("creatures.json");if(!r.ok)throw 0;CREATURES=await r.json();const t=[...new Set(CREATURES.map(x=>x.ty))].sort();$("cty").innerHTML='<option value="">All types</option>'+t.map(k=>`<option>${esc(k)}</option>`).join("");return CREATURES}
+const crN=s=>{const[a,b]=String(s).split("/");return b?+a/+b:+a};
+async function openCB(){$("cb").classList.add("open");$("cbres").innerHTML='<div class="empty">Loading creatures…</div>';try{await getCreatures();cbDraw();$("cq").focus()}catch(_){$("cbres").innerHTML='<div class="empty">The creature list hasn\'t been saved to this device yet. Open the app once on Wi-Fi and try again.</div>'}}
+function cbDraw(){const q=$("cq").value.trim().toLowerCase(),mx=$("ccr").value,T=$("cty").value;
+ const r=CREATURES.filter(x=>(!q||x.n.toLowerCase().includes(q))&&(mx===""||crN(x.cr)<=+mx)&&(!T||x.ty==T));
+ $("cbres").innerHTML=r.length?r.slice(0,80).map(x=>`<details class="spl"><summary><b>${esc(x.n)}</b><span class="s">${esc(x.sz+" "+x.ty)} · CR ${esc(x.cr)}</span><button class="btn sm dark" data-cadd="${CREATURES.indexOf(x)}">Add</button></summary><div class="body"><div class="meta">AC ${esc(x.ac)} · HP ${esc(x.hp)} · ${esc(x.sp)}</div>${x.tr.concat(x.act).map(t=>`<b>${esc(t.n)}.</b> ${esc(t.x)}`).join("\n")}</div></details>`).join("")+(r.length>80?`<div class="empty">Showing 80 of ${r.length}. Narrow the search to see more.</div>`:""):'<div class="empty">No matching creatures in the free rules. Add a custom creature instead.</div>'}
+$("cq").oninput=cbDraw;$("ccr").onchange=cbDraw;$("cty").onchange=cbDraw;
+$("cbclose").onclick=()=>{$("cb").classList.remove("open");edraw()};
+$("cbres").addEventListener("click",e=>{const b=e.target.closest("[data-cadd]");if(!b)return;e.preventDefault();const c=C(),x=structuredClone(CREATURES[b.dataset.cadd]);(c.comps??=[]).push({...x,id:uid(),ab:[...x.ab],sl:"",active:true,note:"",custom:false});save();toast(x.n+" added. Edit it under Companions.")});
 if("serviceWorker" in navigator&&location.protocol=="https:"){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window._rl){window._rl=1;location.reload()}})}
 }
 </script>
