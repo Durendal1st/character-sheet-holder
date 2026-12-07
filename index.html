@@ -518,10 +518,13 @@ async function seedSpells(){const c=DB.chars.find(x=>x.id=="skk");if(!c||c.spell
  for(const n of always){const x=SPELLS.find(s=>s.n==n);if(x&&!c.spells.some(s=>s.n==n))c.spells.push({...x,prep:true,always:true})}
  if(!c.spells.some(s=>s.n=="Battle Familiar"))c.spells.push({n:"Battle Familiar",l:2,s:"",t:"",r:"",k:"",d:"",cn:false,ri:false,x:"",h:"",prep:true,always:true,custom:true});
  c.spellsSeeded=true;save();draw()}
+async function seedComps(){const c=DB.chars.find(x=>x.id=="skk");if(!c||c.compsSeeded)return;try{await getCreatures()}catch(_){return}
+ c.comps??=[];["Sphinx of Wonder","Sprite","Skeleton"].forEach((n,i)=>{const x=CREATURES.find(m=>m.n==n);if(!x||c.comps.some(m=>m.n==n))return;c.comps.push({...structuredClone(x),id:uid(),hp:x.hp+"+2*LVL",sl:"",active:i==0,note:"Pact of the Chain familiar form. Familiar Friend: +2 × character level HP.",custom:false})});
+ c.compsSeeded=true;save();draw()}
 
 draw();
 if(DB.chars.length>1)picker();
-seedSpells();
+seedSpells().then(seedComps);
 async function getCreatures(){if(CREATURES)return CREATURES;const r=await fetch("creatures.json");if(!r.ok)throw 0;CREATURES=await r.json();const t=[...new Set(CREATURES.map(x=>x.ty))].sort();$("cty").innerHTML='<option value="">All types</option>'+t.map(k=>`<option>${esc(k)}</option>`).join("");return CREATURES}
 const crN=s=>{const[a,b]=String(s).split("/");return b?+a/+b:+a};
 async function openCB(){$("cb").classList.add("open");$("cbres").innerHTML='<div class="empty">Loading creatures…</div>';try{await getCreatures();cbDraw();$("cq").focus()}catch(_){$("cbres").innerHTML='<div class="empty">The creature list hasn\'t been saved to this device yet. Open the app once on Wi-Fi and try again.</div>'}}
