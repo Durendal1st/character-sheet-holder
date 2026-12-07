@@ -445,7 +445,7 @@ async function seedSpells(){const c=DB.chars.find(x=>x.id=="skk");if(!c||c.spell
 draw();
 if(DB.chars.length>1)picker();
 seedSpells();
-if("serviceWorker" in navigator&&location.protocol=="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if("serviceWorker" in navigator&&location.protocol=="https:"){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!window._rl){window._rl=1;location.reload()}})}
 }
 </script>
 </body>
