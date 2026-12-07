@@ -106,6 +106,7 @@ h2{font:22px "IM Fell English SC",serif;margin:0 0 8px;text-align:center;border-
 .notes{display:grid;gap:8px}
 .notes label,.ed label{display:grid;gap:2px;font:15px "IM Fell English SC";color:var(--soft)}
 input,select,textarea{font:16px "Alegreya Sans";padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{resize:vertical;overflow:hidden;min-height:64px;field-sizing:content}
 input[type=checkbox]{width:24px;height:24px;min-height:0}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 /* editor */
@@ -397,7 +398,7 @@ function tabs(){
   Inventory:`<div class="act"><b>Attuned ${att} / 3</b></div>${c.items.map((i,n)=>`<div class="inv"><div><b>${esc(i.name)}</b>${+i.qty>1?" ×"+esc(i.qty):""}${(i.bonuses||[]).length?` <span class="s">${i.bonuses.map(b=>esc(blabel(b))).join(", ")}</span>`:""}${i.armor?` <span class="s">armor ${esc(i.armorBase)}${i.dexMax!==""&&i.dexMax!=null?" + DEX (max "+esc(i.dexMax)+")":" + DEX"}</span>`:""}</div><button class="tog ${i.equipped?"on":""}" data-eq="${n}">Equipped</button>${i.attune?`<button class="tog ${i.attuned?"on":""}" data-at="${n}">Attuned</button>`:"<span></span>"}</div>`).join("")}<p><button class="btn sm" id="additem">Add item</button></p>`,
   "AL Log":`<div class="notes"><div class="row"><label>Level<input value="${d.lvl}" disabled></label><label>Downtime days<input data-p="log.dt" value="${esc(c.log.dt)}"></label><label>Gold<input data-p="log.gold" value="${esc(c.log.gold)}"></label></div><label>Story awards and gifts<textarea rows="3" data-p="log.awards">${esc(c.log.awards)}</textarea></label><label>Session log (adventure code, date, DM, changes)<textarea rows="8" data-p="log.sessions">${esc(c.log.sessions)}</textarea></label></div>`};
  $("tabs").innerHTML=Object.keys(P).map(t=>`<button role="tab" aria-selected="${t==ptab}">${t}</button>`).join("");
- $("pbody").innerHTML=P[ptab];
+ $("pbody").innerHTML=P[ptab];growAll($("pbody"));
 }
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){ptab=b.textContent;tabs()}};
 $("pbody").onclick=e=>{const b=e.target.closest("button");if(!b)return;const c=C();
@@ -473,10 +474,14 @@ const E={
  Characters:c=>`<div class="card"><div class="lbl">Your characters</div>${DB.chars.map(x=>`<div class="inv"><div><b>${esc(x.name)}</b>${x.id==DB.cur?" <span class='s'>(open)</span>":""}</div>${x.id==DB.cur?"<span></span>":`<button class="tog" data-open="${x.id}">Open</button>`}<button class="tog" data-rm="${x.id}">Delete</button></div>`).join("")}<p><button class="btn sm" id="newc">New blank character</button> <button class="btn sm" id="dupc">Duplicate this one</button></p></div>
   <div class="card"><div class="lbl">Backup</div><p class="help">Save a copy before events. The backup is a text file you can keep in Drive or email to yourself.</p><p><button class="btn sm" id="exp">Download backup</button> <button class="btn sm" id="copy">Copy backup text</button></p><label>Restore or import (choose a backup file)<input type="file" id="impf" accept=".json,application/json"></label><label>Or paste backup text<textarea rows="3" id="impt"></textarea></label><p><button class="btn sm" id="impb">Import pasted text</button></p></div>`};
 function openEd(t){if(t)etab=t;$("ed").classList.add("open");edraw()}
+const grow=t=>{t.style.height="auto";t.style.height=(t.scrollHeight+3)+"px"};
+const growAll=el=>el.querySelectorAll("textarea").forEach(grow);
+document.addEventListener("input",e=>{if(e.target.tagName=="TEXTAREA")grow(e.target)});
+document.addEventListener("toggle",e=>{if(e.target.tagName=="DETAILS")growAll(e.target)},true);
 let keepOpen=[],helpF="1+Warlock",helpSL="";
 function tryF(c,d){const t=helpF.replace(/^\s*\{|\}\s*$/g,"");if(!t.trim())return"";const n=calc(t,cvars(c,d,+helpSL||0));return n==null?'<span style="color:var(--red);font-size:18px">Not a valid formula</span>':"= "+n}
 
-function edraw(){const open=[...$("ebody").querySelectorAll("details[open]")].map(d=>d.dataset.k).concat(keepOpen);keepOpen=[];$("etabs").innerHTML=Object.keys(E).map(t=>`<button aria-selected="${t==etab}">${t}</button>`).join("");$("ebody").innerHTML=E[etab](C());for(const k of open){const d=k&&$("ebody").querySelector(`details[data-k="${k}"]`);if(d)d.open=true}}
+function edraw(){const open=[...$("ebody").querySelectorAll("details[open]")].map(d=>d.dataset.k).concat(keepOpen);keepOpen=[];$("etabs").innerHTML=Object.keys(E).map(t=>`<button aria-selected="${t==etab}">${t}</button>`).join("");$("ebody").innerHTML=E[etab](C());for(const k of open){const d=k&&$("ebody").querySelector(`details[data-k="${k}"]`);if(d)d.open=true}growAll($("ebody"))}
 $("edit").onclick=()=>openEd();
 $("done").onclick=()=>{$("ed").classList.remove("open");draw()};
 $("etabs").onclick=e=>{const b=e.target.closest("button");if(b){etab=b.textContent;edraw();$("ebody").scrollTop=0}};
